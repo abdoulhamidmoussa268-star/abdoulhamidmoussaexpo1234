@@ -1,0 +1,6 @@
+{
+  "name": "Exposé+",
+  "description": "Plateforme scolaire intelligente pour rechercher, structurer, rédiger et présenter des exposés avec sources vérifiées par l'IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

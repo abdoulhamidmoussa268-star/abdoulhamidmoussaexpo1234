@@ -1,0 +1,411 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'abdoulhamidmoussa268@gmail.com';
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'classLevel', 'role',
+        'freeExposesRemaining', 'paidCredits', 'exposesCount',
+        'subscriptionStatus', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'classLevel', 'role',
+        'freeExposesRemaining', 'paidCredits', 'exposesCount',
+        'subscriptionStatus', 'subscriptionPlan', 'subscriptionExpiresAt',
+        'subscriptionExposesTotal', 'subscriptionExposesRemaining',
+        'activeCode', 'lastTransactionId', 'referredBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+      data.classLevel is string && data.classLevel in ['6e', '5e', '4e', '3e', '2e', '1re', 'Terminale'] &&
+      data.role is string && data.role in ['student', 'admin'] &&
+      data.freeExposesRemaining is int && data.freeExposesRemaining >= 0 && data.freeExposesRemaining <= 10 &&
+      data.paidCredits is int && data.paidCredits >= 0 && data.paidCredits <= 1000 &&
+      data.exposesCount is int && data.exposesCount >= 0 && data.exposesCount <= 100000 &&
+      data.subscriptionStatus is string && data.subscriptionStatus in ['none', 'active', 'expired'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      (!('subscriptionPlan' in data) || (data.subscriptionPlan is string && data.subscriptionPlan.size() <= 60)) &&
+      (!('subscriptionExpiresAt' in data) || (data.subscriptionExpiresAt is string && data.subscriptionExpiresAt.size() <= 64)) &&
+      (!('subscriptionExposesTotal' in data) || (data.subscriptionExposesTotal is int && data.subscriptionExposesTotal >= -1 && data.subscriptionExposesTotal <= 10000)) &&
+      (!('subscriptionExposesRemaining' in data) || (data.subscriptionExposesRemaining is int && data.subscriptionExposesRemaining >= -1 && data.subscriptionExposesRemaining <= 10000)) &&
+      (!('activeCode' in data) || (data.activeCode is string && data.activeCode.size() <= 40)) &&
+      (!('lastTransactionId' in data) || (data.lastTransactionId is string && data.lastTransactionId.size() <= 64)) &&
+      (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 64));
+    }
+
+    function isValidExpose(data) {
+      return data.keys().hasAll([
+        'id', 'ownerUid', 'ownerEmail', 'title', 'subject', 'classLevel',
+        'structure', 'estimatedPages', 'estimatedMinutes', 'introduction',
+        'hook', 'problemStatement', 'sections', 'conclusion', 'openingQuestion',
+        'sources', 'keywords', 'modelUsed', 'qualityScore', 'moderationStatus',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerUid', 'ownerEmail', 'title', 'subject', 'classLevel',
+        'structure', 'estimatedPages', 'estimatedMinutes', 'introduction',
+        'hook', 'problemStatement', 'sections', 'conclusion', 'openingQuestion',
+        'sources', 'keywords', 'modelUsed', 'qualityScore', 'moderationStatus',
+        'coverMetadata', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+      data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+      data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160 &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+      data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60 &&
+      data.classLevel is string && data.classLevel.size() >= 2 && data.classLevel.size() <= 20 &&
+      data.structure is string && data.structure in ['thematique', 'probleme-solution', 'dialectique', 'chronologique'] &&
+      data.estimatedPages is int && data.estimatedPages >= 1 && data.estimatedPages <= 20 &&
+      data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 60 &&
+      data.introduction is string && data.introduction.size() <= 6000 &&
+      data.hook is string && data.hook.size() <= 1200 &&
+      data.problemStatement is string && data.problemStatement.size() <= 1200 &&
+      data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 6 &&
+      data.sections[0] is map &&
+      data.conclusion is string && data.conclusion.size() <= 4000 &&
+      data.openingQuestion is string && data.openingQuestion.size() <= 1000 &&
+      data.sources is list && data.sources.size() <= 12 &&
+      (data.sources.size() == 0 || data.sources[0] is map) &&
+      data.keywords is list && data.keywords.size() <= 12 &&
+      (data.keywords.size() == 0 || data.keywords[0] is string) &&
+      data.modelUsed is string && data.modelUsed.size() >= 2 && data.modelUsed.size() <= 60 &&
+      data.qualityScore is int && data.qualityScore >= 0 && data.qualityScore <= 100 &&
+      data.moderationStatus is string && data.moderationStatus in ['pending', 'approved'] &&
+      (!('coverMetadata' in data) || (
+        data.coverMetadata is map &&
+        data.coverMetadata.keys().hasOnly([
+          'templateId', 'country', 'republicTitle', 'motto', 'ministry',
+          'schoolName', 'departmentOrClass', 'subjectLabel', 'themeTitle',
+          'participantCount', 'participants', 'supervisorName', 'academicYear'
+        ]) &&
+        data.coverMetadata.participants is list &&
+        data.coverMetadata.participants.size() <= 15 &&
+        (data.coverMetadata.participants.size() == 0 || data.coverMetadata.participants[0] is string)
+      )) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidActivationCode(data) {
+      return data.keys().hasAll([
+        'code', 'durationLabel', 'durationDays', 'status', 'expiresAt', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'code', 'durationLabel', 'durationDays', 'exposesQuota', 'ticketName',
+        'status', 'assignedStudentUid', 'assignedStudentEmail',
+        'activatedAt', 'expiresAt', 'createdAt'
+      ]) &&
+      data.code is string && data.code.size() >= 6 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9\\-]+$') &&
+      data.durationLabel is string && data.durationLabel.size() >= 2 && data.durationLabel.size() <= 60 &&
+      data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 400 &&
+      (!('exposesQuota' in data) || (data.exposesQuota is int && data.exposesQuota >= -1 && data.exposesQuota <= 10000)) &&
+      (!('ticketName' in data) || (data.ticketName is string && data.ticketName.size() <= 60)) &&
+      data.status is string && data.status in ['available', 'used'] &&
+      data.expiresAt is string && data.expiresAt.size() >= 4 && data.expiresAt.size() <= 64 &&
+      data.createdAt is timestamp &&
+      (!('assignedStudentUid' in data) || (data.assignedStudentUid is string && data.assignedStudentUid.size() <= 128)) &&
+      (!('assignedStudentEmail' in data) || (data.assignedStudentEmail is string && data.assignedStudentEmail.size() <= 160)) &&
+      (!('activatedAt' in data) || data.activatedAt is timestamp);
+    }
+
+    function isValidAmbassador(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'email', 'referralSlug', 'clicks', 'signups', 'commissionsFcfa', 'isTop', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'email', 'referralSlug', 'clicks', 'signups', 'commissionsFcfa', 'isTop', 'createdAt'
+      ]) &&
+      data.id is string && data.id.size() >= 2 && data.id.size() <= 64 &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.referralSlug is string && data.referralSlug.size() >= 2 && data.referralSlug.size() <= 40 && data.referralSlug.matches('^[a-z0-9\\-]+$') &&
+      data.clicks is int && data.clicks >= 0 &&
+      data.signups is int && data.signups >= 0 &&
+      data.commissionsFcfa is int && data.commissionsFcfa >= 0 &&
+      data.isTop is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidPromotion(data) {
+      return data.keys().hasAll([
+        'code', 'label', 'badgeText', 'discountPercent', 'validUntil', 'usedCount', 'active', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'code', 'label', 'badgeText', 'discountPercent', 'validUntil', 'usedCount', 'active', 'createdAt'
+      ]) &&
+      data.code is string && data.code.size() >= 3 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$') &&
+      data.label is string && data.label.size() >= 2 && data.label.size() <= 120 &&
+      data.badgeText is string && data.badgeText.size() >= 1 && data.badgeText.size() <= 40 &&
+      data.discountPercent is int && data.discountPercent >= 1 && data.discountPercent <= 100 &&
+      data.validUntil is string && data.validUntil.size() >= 4 && data.validUntil.size() <= 40 &&
+      data.usedCount is int && data.usedCount >= 0 &&
+      data.active is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'id', 'studentUid', 'studentName', 'studentEmail', 'exposeTitle',
+        'amountFcfa', 'method', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'studentUid', 'studentName', 'studentEmail', 'exposeTitle',
+        'ticketName', 'exposesQuota', 'amountFcfa', 'method', 'promoCode',
+        'maketouCartId', 'maketouPaymentId', 'status', 'createdAt'
+      ]) &&
+      data.id is string && data.id.size() >= 4 && data.id.size() <= 64 &&
+      data.studentUid is string && data.studentUid.size() >= 1 && data.studentUid.size() <= 128 &&
+      data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+      data.studentEmail is string && data.studentEmail.size() >= 3 && data.studentEmail.size() <= 160 &&
+      data.exposeTitle is string && data.exposeTitle.size() >= 1 && data.exposeTitle.size() <= 200 &&
+      (!('ticketName' in data) || (data.ticketName is string && data.ticketName.size() <= 60)) &&
+      (!('exposesQuota' in data) || (data.exposesQuota is int && data.exposesQuota >= -1 && data.exposesQuota <= 10000)) &&
+      data.amountFcfa is int && data.amountFcfa >= 0 && data.amountFcfa <= 500000 &&
+      data.method is string && data.method in ['Wave', 'Orange Money', 'Airtel Money', 'Code Promo', 'Maketou'] &&
+      data.status is string && data.status in ['paid'] &&
+      data.createdAt is timestamp &&
+      (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32)) &&
+      (!('maketouCartId' in data) || (data.maketouCartId is string && data.maketouCartId.size() <= 128)) &&
+      (!('maketouPaymentId' in data) || (data.maketouPaymentId is string && data.maketouPaymentId.size() <= 128));
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+        'activeModel', 'systemPromptTemplate', 'requireModeration',
+        'waveEnabled', 'airtelEnabled', 'pricePerExposeFcfa', 'paymentSlug', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'activeModel', 'systemPromptTemplate', 'requireModeration',
+        'waveEnabled', 'airtelEnabled', 'maketouEnabled', 'maketouProductId', 'maketouUseFreePricing',
+        'pricePerExposeFcfa', 'unlimitedTicketPriceFcfa', 'ticketPlans', 'paymentSlug', 'updatedAt'
+      ]) &&
+      data.activeModel is string && data.activeModel in ['gemini', 'freemodel', 'gpt-4o', 'claude-3-5-sonnet', 'mistral-large'] &&
+      data.systemPromptTemplate is string && data.systemPromptTemplate.size() >= 10 && data.systemPromptTemplate.size() <= 2000 &&
+      data.requireModeration is bool &&
+      data.waveEnabled is bool &&
+      data.airtelEnabled is bool &&
+      (!('maketouEnabled' in data) || data.maketouEnabled is bool) &&
+      (!('maketouProductId' in data) || (data.maketouProductId is string && data.maketouProductId.size() <= 128)) &&
+      (!('maketouUseFreePricing' in data) || data.maketouUseFreePricing is bool) &&
+      data.pricePerExposeFcfa is int && data.pricePerExposeFcfa >= 0 && data.pricePerExposeFcfa <= 500000 &&
+      (!('unlimitedTicketPriceFcfa' in data) || (data.unlimitedTicketPriceFcfa is int && data.unlimitedTicketPriceFcfa >= 0 && data.unlimitedTicketPriceFcfa <= 500000)) &&
+      (!('ticketPlans' in data) || (data.ticketPlans is list && data.ticketPlans.size() <= 6 && (data.ticketPlans.size() == 0 || data.ticketPlans[0] is map))) &&
+      data.paymentSlug is string && data.paymentSlug.size() >= 2 && data.paymentSlug.size() <= 64 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminSecret(data) {
+      return data.keys().hasAll(['updatedAt']) && data.keys().hasOnly([
+        'freemodelKeyName', 'freemodelKey', 'freemodelBaseUrl', 'freemodelModel',
+        'openaiKeyName', 'openaiKey', 'claudeKeyName', 'claudeKey',
+        'mistralKeyName', 'mistralKey', 'updatedAt'
+      ]) &&
+      data.updatedAt is timestamp &&
+      (!('freemodelKeyName' in data) || (data.freemodelKeyName is string && data.freemodelKeyName.size() <= 60)) &&
+      (!('freemodelKey' in data) || (data.freemodelKey is string && data.freemodelKey.size() <= 256)) &&
+      (!('freemodelBaseUrl' in data) || (data.freemodelBaseUrl is string && data.freemodelBaseUrl.size() <= 200)) &&
+      (!('freemodelModel' in data) || (data.freemodelModel is string && data.freemodelModel.size() <= 100)) &&
+      (!('openaiKeyName' in data) || (data.openaiKeyName is string && data.openaiKeyName.size() <= 60)) &&
+      (!('openaiKey' in data) || (data.openaiKey is string && data.openaiKey.size() <= 256)) &&
+      (!('claudeKeyName' in data) || (data.claudeKeyName is string && data.claudeKeyName.size() <= 60)) &&
+      (!('claudeKey' in data) || (data.claudeKey is string && data.claudeKey.size() <= 256)) &&
+      (!('mistralKeyName' in data) || (data.mistralKeyName is string && data.mistralKeyName.size() <= 60)) &&
+      (!('mistralKey' in data) || (data.mistralKey is string && data.mistralKey.size() <= 256));
+    }
+
+    match /users/{userId} {
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId &&
+        isValidUser(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        (incoming().role == 'student' || isAdmin()) &&
+        incoming().freeExposesRemaining == 1 &&
+        incoming().paidCredits == 0 &&
+        incoming().exposesCount == 0 &&
+        incoming().subscriptionStatus == 'none' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == userId && incoming().role == existing().role && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'classLevel', 'updatedAt']) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['freeExposesRemaining', 'exposesCount', 'updatedAt']) &&
+              existing().freeExposesRemaining == 1 && incoming().freeExposesRemaining == 0 &&
+              incoming().exposesCount == existing().exposesCount + 1) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['paidCredits', 'exposesCount', 'updatedAt']) &&
+              existing().paidCredits >= 1 && incoming().paidCredits == existing().paidCredits - 1 &&
+              incoming().exposesCount == existing().exposesCount + 1) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['exposesCount', 'updatedAt']) &&
+              existing().subscriptionStatus == 'active' &&
+              (!('subscriptionExposesRemaining' in existing()) || existing().subscriptionExposesRemaining == -1) &&
+              incoming().exposesCount == existing().exposesCount + 1) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionExposesRemaining', 'subscriptionStatus', 'exposesCount', 'updatedAt']) &&
+              existing().subscriptionStatus == 'active' &&
+              'subscriptionExposesRemaining' in existing() &&
+              existing().subscriptionExposesRemaining >= 1 &&
+              incoming().subscriptionExposesRemaining == existing().subscriptionExposesRemaining - 1 &&
+              incoming().exposesCount == existing().exposesCount + 1 &&
+              incoming().subscriptionStatus == (incoming().subscriptionExposesRemaining == 0 ? 'expired' : 'active')) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+                'subscriptionStatus', 'subscriptionPlan', 'subscriptionExpiresAt',
+                'subscriptionExposesTotal', 'subscriptionExposesRemaining',
+                'activeCode', 'updatedAt'
+              ]) &&
+              incoming().subscriptionStatus == 'active' &&
+              'activeCode' in incoming() &&
+              get(/databases/$(database)/documents/activationCodes/$(incoming().activeCode)).data.status == 'available' &&
+              getAfter(/databases/$(database)/documents/activationCodes/$(incoming().activeCode)).data.status == 'used' &&
+              getAfter(/databases/$(database)/documents/activationCodes/$(incoming().activeCode)).data.assignedStudentUid == request.auth.uid) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['paidCredits', 'lastTransactionId', 'updatedAt']) &&
+              incoming().paidCredits == existing().paidCredits + 1 &&
+              'lastTransactionId' in incoming() &&
+              existsAfter(/databases/$(database)/documents/transactions/$(incoming().lastTransactionId)) &&
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTransactionId)).data.studentUid == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTransactionId)).data.status == 'paid') ||
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+                'subscriptionStatus', 'subscriptionPlan', 'subscriptionExpiresAt',
+                'subscriptionExposesTotal', 'subscriptionExposesRemaining',
+                'lastTransactionId', 'updatedAt'
+              ]) &&
+              incoming().subscriptionStatus == 'active' &&
+              'lastTransactionId' in incoming() &&
+              existsAfter(/databases/$(database)/documents/transactions/$(incoming().lastTransactionId)) &&
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTransactionId)).data.studentUid == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTransactionId)).data.status == 'paid')
+          ))
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /exposes/{exposeId} {
+      allow get: if isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(exposeId) && isValidExpose(incoming()) &&
+        incoming().id == exposeId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().moderationStatus == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(exposeId) && isValidExpose(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'coverMetadata', 'updatedAt']))
+        );
+      allow delete: if isAdmin() || (isVerified() && isValidId(exposeId) && existing().ownerUid == request.auth.uid);
+    }
+
+    match /activationCodes/{codeId} {
+      allow get: if isVerified() && isValidId(codeId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(codeId) && isValidActivationCode(incoming()) &&
+        incoming().code == codeId &&
+        incoming().status == 'available' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(codeId) && isValidActivationCode(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().status == 'available' &&
+            incoming().status == 'used' &&
+            incoming().assignedStudentUid == request.auth.uid &&
+            incoming().activatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedStudentUid', 'assignedStudentEmail', 'activatedAt', 'expiresAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(codeId);
+    }
+
+    match /ambassadors/{ambassadorId} {
+      allow get: if isValidId(ambassadorId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(ambassadorId) && isValidAmbassador(incoming()) &&
+        incoming().id == ambassadorId &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(ambassadorId) && isValidAmbassador(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['clicks']) &&
+            incoming().clicks == existing().clicks + 1) ||
+          (isVerified() && incoming().diff(existing()).affectedKeys().hasOnly(['signups', 'commissionsFcfa']) &&
+            incoming().signups == existing().signups + 1 &&
+            incoming().commissionsFcfa == existing().commissionsFcfa + 500)
+        );
+      allow delete: if isAdmin() && isValidId(ambassadorId);
+    }
+
+    match /promotions/{promoId} {
+      allow get: if isVerified() && isValidId(promoId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(promoId) && isValidPromotion(incoming()) &&
+        incoming().code == promoId &&
+        incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(promoId) && isValidPromotion(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().active == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['usedCount']) &&
+            incoming().usedCount == existing().usedCount + 1)
+        );
+      allow delete: if isAdmin() && isValidId(promoId);
+    }
+
+    match /transactions/{txId} {
+      allow get: if isAdmin() || (isSignedIn() && existing().studentUid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.studentUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(txId) && isValidTransaction(incoming()) &&
+        incoming().id == txId &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().status == 'paid' &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(txId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidAppSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /adminSecrets/{secretId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(secretId) && isValidAdminSecret(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(secretId);
+    }
+  }
+}

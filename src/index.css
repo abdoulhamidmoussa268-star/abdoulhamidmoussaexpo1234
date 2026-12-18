@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --color-navy: #0B1E42;
+  --color-navy-light: #152D5B;
+  --color-orange-energy: #FF7A18;
+  --color-orange-hover: #EA6A0A;
+  --color-bg-light: #F2F5FA;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F2F5FA;
+    color: #0B1E42;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #0B1E42 !important;
+  }
+}
